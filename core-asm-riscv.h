@@ -153,19 +153,47 @@ static inline void ALWAYS_INLINE stress_asm_riscv_cbo_clean(const void *addr)
 }
 #endif
 
-static inline bool ALWAYS_INLINE stress_asm_riscv_has_cbom(void)
+/*
+ *  stress_asm_riscv_ima_ext()
+ *	return the RISCV_HWPROBE_KEY_IMA_EXT_0 bitmap of supported
+ *	ISA extensions (RISCV_HWPROBE_IMA_* / RISCV_HWPROBE_EXT_*),
+ *	or 0 if hwprobe is unavailable or fails.
+ */
+static inline uint64_t ALWAYS_INLINE stress_asm_riscv_ima_ext(void)
 {
-#if defined(__NR_riscv_hwprobe) && \
-	defined(RISCV_HWPROBE_EXT_ZICBOM)
+#if defined(__NR_riscv_hwprobe) &&	\
+	defined(RISCV_HWPROBE_KEY_IMA_EXT_0)
 	cpu_set_t cpus;
 	struct riscv_hwprobe pair;
 
 	(void)sched_getaffinity(0, sizeof(cpu_set_t), &cpus);
 	pair.key = RISCV_HWPROBE_KEY_IMA_EXT_0;
 	if (syscall(__NR_riscv_hwprobe, &pair, 1, sizeof(cpu_set_t), &cpus, 0) != 0)
+		return 0ULL;
+
+	return (uint64_t)pair.value;
+#else
+	return 0ULL;
+#endif
+}
+
+/*
+ *  stress_asm_riscv_has_ext()
+ *	return true if all the RISCV_HWPROBE_IMA_* / RISCV_HWPROBE_EXT_*
+ *	extension bits in ext_mask are supported. A zero mask returns false.
+ */
+static inline bool ALWAYS_INLINE stress_asm_riscv_has_ext(const uint64_t ext_mask)
+{
+	if (ext_mask == 0ULL)
 		return false;
 
-	return !!(pair.value & RISCV_HWPROBE_EXT_ZICBOM);
+	return (stress_asm_riscv_ima_ext() & ext_mask) == ext_mask;
+}
+
+static inline bool ALWAYS_INLINE stress_asm_riscv_has_cbom(void)
+{
+#if defined(RISCV_HWPROBE_EXT_ZICBOM)
+	return stress_asm_riscv_has_ext(RISCV_HWPROBE_EXT_ZICBOM);
 #else
 	return false;
 #endif
