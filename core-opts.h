@@ -1379,6 +1379,10 @@ typedef enum {
 	OPT_rtc,
 	OPT_rtc_ops,
 
+	OPT_rvv,
+	OPT_rvv_method,
+	OPT_rvv_ops,
+
 	OPT_sched,
 	OPT_sched_prio,
 

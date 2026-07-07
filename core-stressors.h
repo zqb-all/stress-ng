@@ -288,6 +288,7 @@
 	MACRO(rotate)		\
 	MACRO(rseq)		\
 	MACRO(rtc)		\
+	MACRO(rvv)		\
 	MACRO(schedmix)		\
 	MACRO(schedpolicy)	\
 	MACRO(sctp)		\

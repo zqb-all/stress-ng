@@ -8628,6 +8628,55 @@ the RTC. This is a Linux only stressor.
 stop after N bogo RTC interface accesses.
 .RE
 .TP
+.B RISC-V vector stressor
+.RS 5
+.TQ
+.B \-\-rvv N
+start N workers that exercise RISC-V Vector (RVV 1.0) operations on a buffer of
+4096 \(mu 32 bit integers. Vector methods use scalable vector length agnostic
+loops (vsetvl) so the same code runs on any hardware vector length. Scalar
+reference methods are always provided and are cross-checked against the vector
+results for correctness. On processors without the V extension only the scalar
+methods run; vector methods are skipped at run time.
+.TP
+.B \-\-rvv\-method N
+select the RISC-V vector method to be exercised, may be one of:
+.sp
+.TS
+lB2 lB
+l lx.
+Method	Description
+all	T{
+exercise all the following RVV methods
+T}
+add\-scalar	T{
+32 bit element-wise integer addition using sequential scalar operations
+T}
+mul\-scalar	T{
+32 bit element-wise integer multiplication using sequential scalar operations
+T}
+reduce\-scalar	T{
+32 bit integer sum reduction using sequential scalar operations
+T}
+add\-vv	T{
+32 bit element-wise integer addition using RVV vector operations (V extension)
+T}
+mul\-vv	T{
+32 bit element-wise integer multiplication using RVV vector operations (V extension)
+T}
+reduce\-vv	T{
+32 bit integer sum reduction using RVV vector operations (V extension)
+T}
+zvbb	T{
+32 bit vector and-not, bit-reverse and count-leading-zeros using RVV bit-manipulation operations (Zvbb extension)
+T}
+.TE
+.TP
+.B \-\-rvv\-ops N
+stop after N bogo RVV operations. 1 bogo-op is equivalent to one method
+invocation operating on 4096 \(mu 32 bit integers.
+.RE
+.TP
 .B Scheduler mix stressor
 .RS 5
 .TQ

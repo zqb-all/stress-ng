@@ -75,6 +75,29 @@ VNNI_OFLAGS_REMOVE=-O0 -O1 -Os -Oz -Og
 VNNI_CFLAGS += $(filter-out $(VNNI_OFLAGS_REMOVE),$(CFLAGS))
 
 #
+#  stress-rvv-vector.c contains the RISC-V vector (RVV) method bodies and is
+#  compiled with a vector-enabled -march so the intrinsics emit real vector
+#  instructions independently of the -march used for the rest of the build.
+#  It is a separate translation unit so the scalar reference methods in
+#  stress-rvv.c stay scalar. Pick the first candidate -march the compiler
+#  accepts (empty if none / not RISC-V, leaving the probe to fail cleanly).
+#
+RVV_MARCH := $(shell for m in -march=rv64gcv -march=rv64imafdcv; do \
+	if echo 'int main(void){return 0;}' | $(CC) $$m -x c - -o /dev/null 2>/dev/null; then echo $$m; break; fi; done)
+RVV_ZVBB_MARCH := $(shell for m in -march=rv64gcv_zvbb -march=rv64imafdcv_zvbb; do \
+	if echo 'int main(void){return 0;}' | $(CC) $$m -x c - -o /dev/null 2>/dev/null; then echo $$m; break; fi; done)
+#
+#  Compile the vector TU with the richest vector -march available: the
+#  Zvbb-enabling march (which also enables V) when the toolchain supports it,
+#  otherwise the plain V march.
+#
+ifneq ($(RVV_ZVBB_MARCH),)
+RVV_VEC_MARCH := $(RVV_ZVBB_MARCH)
+else
+RVV_VEC_MARCH := $(RVV_MARCH)
+endif
+
+#
 # Default -O2 if optimization level not defined
 #
 ifeq "$(findstring -O,$(CFLAGS))" ""
@@ -744,6 +767,8 @@ STRESS_SRC = \
 	stress-rotate.c \
 	stress-rseq.c \
 	stress-rtc.c \
+	stress-rvv.c \
+	stress-rvv-vector.c \
 	stress-sctp.c \
 	stress-schedmix.c \
 	stress-schedpolicy.c \
@@ -902,6 +927,10 @@ build_info:
 stress-vnni.o: stress-vnni.c $(HEADERS) $(HEADERS_GEN)
 	$(PRE_Q)echo "CC $<"
 	$(PRE_V)$(CC) $(VNNI_CFLAGS) -c -o $@ $<
+
+stress-rvv-vector.o: stress-rvv-vector.c $(HEADERS) $(HEADERS_GEN)
+	$(PRE_Q)echo "CC $<"
+	$(PRE_V)$(CC) $(CFLAGS) $(RVV_VEC_MARCH) -c -o $@ $<
 
 #
 #  Use CC for linking if eigen is not being used, otherwise use CXX
